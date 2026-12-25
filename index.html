@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SH1NE Cinemas seat picker</title>
+<meta name="claude:search" content="A demo movie ticket booking page with a 3D cinema hall. Tap seats, preview the screen from your seat, find the best two seats and get a sample ticket.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3eef2;--ink:#24121f;--line:#cdbfca;--gold:#e3a82b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b0d18;--ink:#f4eaf1;--line:#4a3044}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b0d18;--ink:#f4eaf1;--line:#4a3044}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px 'Bricolage Grotesque',system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{padding:10px 14px}
+h1{margin:0;font-size:24px;font-weight:800}
+#view{flex:1 0 240px;height:0;overflow:hidden;touch-action:none}
+canvas{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+button.main{background:var(--gold);border-color:var(--gold);color:#24121f;font-weight:800;flex:1}
+button:disabled{opacity:.45}
+#step1{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+#step1[hidden]{display:none}
+#step1 h2{font-size:16px;margin:18px 0 0}
+button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+#go{width:100%;margin-top:22px}
+#qty{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:2px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center}
+#qty[hidden]{display:none}
+#nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+#classes{display:flex;justify-content:space-around;margin-bottom:12px}
+#ok{width:100%}
+#ticket{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#ticket[hidden]{display:none}
+#qr{background:#fff;padding:14px;width:180px;margin:18px auto;border-radius:10px;color:#000}
+#details{white-space:pre-line;line-height:1.7}
+#done{width:100%;margin-top:18px}
+#yt{position:fixed;inset:0;z-index:9;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:16px;text-align:center}
+#yt[hidden]{display:none}
+#yt iframe{width:100%;aspect-ratio:16/9;border:0}
+#yt a{color:var(--gold)}
+#yt button{color:#fff}
+#view{box-shadow:inset 0 0 60px #000;position:relative}
+#view::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 18px #000a}
+#step1{--bg:#10070f;--ink:#f7eef4;--line:#47303f;color:var(--ink);color-scheme:dark;background:radial-gradient(120% 45% at 50% 0,#6b1830,#10070f 70%)}
+#step1 h1{font-size:34px;letter-spacing:-.02em;margin-bottom:4px}
+#step1 h2{margin-top:22px;font-weight:800}
+#step1 .row button{background:#ffffff0a;border-radius:12px}
+#step1 [aria-pressed=true]{background:#e3a82b22}
+#step1 [data-sub]::after{content:attr(data-sub);display:block;font-size:11px;opacity:.75;margin-top:3px}
+#step1 [data-k=Movie]{display:grid;grid-template-columns:repeat(3,1fr)}
+#step1 [data-k=Movie] button{height:158px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;font-weight:800;background:linear-gradient(#0000 40%,#000c),linear-gradient(160deg,#2b6485,#e58a55)}
+#step1 [data-k=Movie] button:nth-child(2){background:linear-gradient(#0000 40%,#000c),radial-gradient(circle at 65% 30%,#cfd8ff 0 9%,#3b2a86 10%,#08061c 70%)}
+#step1 [data-k=Movie] button:nth-child(3){background:linear-gradient(#0000 40%,#000c),linear-gradient(200deg,#e0a63a,#7a2d18)}
+#step1 [data-k=Movie] button{font-size:11.5px;padding:8px 5px;overflow-wrap:anywhere;min-width:0}
+#step1 #go{position:sticky;bottom:0;box-shadow:0 -10px 24px #10070f}
+#pay{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#pay[hidden]{display:none}
+#pay button{width:100%;margin-top:10px;text-align:left}
+#pay button.main,#pay #back{text-align:center}
+#amount{font-size:34px;font-weight:800;margin:10px 0}
+.note{border:1px dashed var(--gold);border-radius:8px;padding:10px;margin:12px 0}
+#status{min-height:44px;text-align:center;margin-top:14px}
+#status.busy::before{content:'';display:block;width:28px;height:28px;margin:0 auto 8px;border:4px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{padding:6px 10px;font-size:13px}
+footer .row{flex-wrap:nowrap;gap:6px;margin-top:6px;overflow-x:auto}
+footer .row button{flex:1 0 auto;white-space:nowrap;padding:7px 8px;font-size:13px}
+#book{padding:10px;font-size:15px}
+.key{margin-top:0!important}
+.key{justify-content:center;font-size:13px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;border:1px solid #9c1f32;background:#9c1f32}
+</style></head><body>
+<div id="step1"><h1>SH1NE Cinemas</h1>Pick your show, then your seat. Demo only, no real payment.<div id="opts"></div><button class="main" id="go">Choose seats</button></div>
+<div id="qty" hidden><b>How many seats?</b><div id="nums"></div><div id="classes"></div><button class="main" id="ok">Select seats</button></div>
+<div id="ticket" hidden><h1 id="film"></h1><div id="qr"></div><div id="details"></div>Demo ticket. Take a screenshot to keep it.<button class="main" id="done">Done</button></div>
+<div id="pay" hidden><h1>SH1NE Pay</h1><div class="note">Demo checkout. No money moves and no real payment details are needed.</div>Amount to pay<div id="amount"></div><div id="methods"><button aria-pressed="true">UPI<br>demo@upi (sample)</button><button aria-pressed="false">Card<br>Sample card, no number needed</button><button aria-pressed="false">Netbanking<br>Demo Bank</button></div><div id="status" aria-live="polite"></div><button class="main" id="paynow"></button><button id="fail">Test a failed payment</button><button id="back">Back to seats</button></div>
+<div id="yt" hidden><div id="frame"></div><a id="link" target="_blank" rel="noopener">Open the trailer on YouTube</a><button id="shut">Close</button></div>
+<header><h1>SH1NE Cinemas</h1><span id="show"></span> <button id="change">Change show</button></header>
+<div id="view"></div>
+<footer>
+<div class="row key"><span><i></i>Available</span><span><i style="background:#1faa3f;border-color:#1faa3f"></i>Selected</span><span><i style="background:#6b6670;border-color:#6b6670"></i>Sold</span></div>
+<div id="info" aria-live="polite">Drag to look around. Tap a seat to select it.</div>
+<div class="row"><button data-v="over">Overview</button><button data-v="seat">My seat</button><button data-v="top">Bird’s eye</button><button id="play">Start show</button></div>
+<div class="row"><button id="best">Best 2 seats</button><button id="count">Seats: 2</button><button id="single" aria-pressed="false">One by one</button></div>
+<div class="row" id="views"></div>
+<div class="row"><button class="main" id="book" disabled>Book seats</button></div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const box=document.getElementById('view'),info=document.getElementById('info'),book=document.getElementById('book');
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.25;box.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x12080f);
+const C=new THREE.PerspectiveCamera(60,1,.1,100);
+const hemi=new THREE.HemisphereLight(0xffe9d0,0x301028,.95);S.add(hemi);
+function block(w,h,d,color,x,y,z,p){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);(p||S).add(m);return m}
+// screen
+const cv=document.createElement('canvas');cv.width=512;cv.height=220;const g=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(12,5.2),new THREE.MeshBasicMaterial({map:tex}));scr.position.set(0,3.8,-8);S.add(scr);
+function film(t){const v=vids[pick.Movie];if(v&&v.readyState>1){g.fillStyle='#000';g.fillRect(0,0,512,220);const k=Math.min(512/v.videoWidth,220/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;g.drawImage(v,(512-w)/2,(220-h)/2,w,h);tex.needsUpdate=true;return}const s=g.createLinearGradient(0,0,0,220);s.addColorStop(0,'#23486b');s.addColorStop(1,'#e58a55');g.fillStyle=s;g.fillRect(0,0,512,220);g.fillStyle='#fdeecb';g.beginPath();g.arc(410,55,22,0,7);g.fill();
+[['#1d3b46',120,.012],['#10232b',165,.02]].forEach(([col,base,speed])=>{g.fillStyle=col;g.beginPath();g.moveTo(0,220);for(let x=0;x<=512;x+=16)g.lineTo(x,base+Math.sin((x+t*speed)/55)*18+Math.sin((x+t*speed)/23)*7);g.lineTo(512,220);g.fill()});
+if(t%7000<120){g.fillStyle='#ffffff66';g.fillRect(0,0,512,220)}
+g.fillStyle='#050a10';g.beginPath();g.arc(120,150,9,0,7);g.fill();g.fillRect(112,158,16,40);g.beginPath();g.arc(120,142,30,3.14,0);g.fill();g.fillRect(119,142,2,30);
+g.strokeStyle='#ffffff77';for(let i=0;i<70;i++){const x=(i*83)%540,y=(i*47+t/4)%240-20;g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y+14);g.stroke()}
+g.fillStyle='#fff';g.font='800 40px sans-serif';g.textAlign='center';if(pick.Format==='3D'){g.fillStyle='#ff2d55';g.fillText(pick.Movie.toUpperCase(),251,90,480);g.fillStyle='#19e6ff';g.fillText(pick.Movie.toUpperCase(),261,90,480);g.fillStyle='#fff'}g.fillText(pick.Movie.toUpperCase(),256,90,480);g.fillStyle='#000';g.fillRect(0,0,512,14);g.fillRect(0,206,512,14);tex.needsUpdate=true}
+// show options
+const vids={},opts={Movie:['Doomsday','Athimanoharam','Mela'],Day:['Today','Tomorrow','Sunday'],Time:['10:15 am','2:00 pm','7:30 pm','10:45 pm'],Language:['Malayalam','Tamil','Hindi','English'],Format:['2D','3D','Large screen']},pick={},booked=new Set();
+for(const k in opts)pick[k]=opts[k][0];
+// seats
+const seats=[],picked=new Set(),rows='ABCDEFGHJKLM';
+function paint(size,fn){const c=document.createElement('canvas');c.width=c.height=size;fn(c.getContext('2d'));return new THREE.CanvasTexture(c)}
+function noise(base,dots,rep){const t=paint(128,x=>{x.fillStyle=base;x.fillRect(0,0,128,128);for(let i=0;i<2600;i++){x.fillStyle=dots[i%dots.length];x.fillRect(Math.random()*128,Math.random()*128,2,2)}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t}
+const fabric=noise('#808080',['#999','#676767'],3),carpet=noise('#2a1019',['#3d1824','#1a0a10','#4a2a20'],3);
+function pad(w,h,d,r){const b=.06,a=w/2-b,c=h/2-b,s=new THREE.Shape();s.moveTo(-a+r,-c);s.lineTo(a-r,-c);s.quadraticCurveTo(a,-c,a,-c+r);s.lineTo(a,c-r);s.quadraticCurveTo(a,c,a-r,c);s.lineTo(-a+r,c);s.quadraticCurveTo(-a,c,-a,c-r);s.lineTo(-a,-c+r);s.quadraticCurveTo(-a,-c,-a+r,-c);
+ const geo=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:5});geo.center();return geo}
+const cushion=pad(.76,.24,.64,.08),back=pad(.78,.8,.22,.24),head=pad(.54,.26,.2,.11),arm=pad(.15,.17,.72,.05),foot=pad(.5,.24,.32,.04),cup=new THREE.CylinderGeometry(.055,.045,.04,12);
+const black=new THREE.MeshStandardMaterial({color:0x15131a,roughness:.35,metalness:.4}),chrome=new THREE.MeshStandardMaterial({color:0x9a9aa2,roughness:.25,metalness:.8});
+function part(geo,m,x,y,z,seat){const p=new THREE.Mesh(geo,m);p.position.set(x,y,z);p.userData.seat=seat;seat.add(p);return p}
+const colors={free:0x9c1f32,sold:0x55505a,sel:0x1faa3f};let want=2,single=false;
+for(let r=0;r<12;r++){const up=r>7,y=up?4.6+(r-8)*.5:r*.38,z=up?8.2+(r-8)*1.3:-2+r*1.35;block(15,up?.4:y+.1,1.35,0xffffff,0,up?y-.2:y/2-.05,z).material.map=carpet;
+ for(let c=0;c<10;c++){const x=(c-4.5)*1.05+(c<5?-.5:.5),sold=(r*7+c*3)%11<2;
+  const mat=new THREE.MeshStandardMaterial({color:sold?colors.sold:colors.free,roughness:.85,bumpMap:fabric,bumpScale:.012});
+  const seat=new THREE.Group();seat.position.set(x,y+.1,z);
+  part(cushion,mat,0,.36,-.03,seat);part(back,mat,0,.8,.36,seat).rotation.x=.14;part(head,mat,0,1.23,.43,seat).rotation.x=.14;part(foot,black,0,.12,.08,seat);
+  for(const a of [-.47,.47]){part(arm,black,a,.55,0,seat);part(cup,chrome,a,.65,-.27,seat)}
+  Object.assign(seat.userData,{id:rows[r]+(c+1),r,c,sold,mat,price:r>7?220:160});S.add(seat);seats.push(seat)}}
+block(18,.2,28,0x1a0c16,0,-.3,3);block(.2,11,28,0x2b1224,-8.5,5,3);block(.2,11,28,0x2b1224,8.5,5,3);
+block(16.8,.8,.2,0x6d0f22,0,4.6,7.45);block(16.8,.08,.25,0xd9a441,0,5.03,7.45);
+// theatre dressing
+function glow(w,h,d,color,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color}));m.position.set(x,y,z);S.add(m);m.userData.base=m.material.color.clone();return m}
+const lamps=[];
+for(const x of [-8.35,8.35])for(let z=-5;z<=8;z+=3.2){block(.08,6,.9,0x431a2c,x,3,z+1.5);lamps.push(glow(.1,.5,.25,0xffb45e,x*.99,3.6,z))}
+for(let r=0;r<8;r++)for(const x of [-.5,.5])glow(.06,.04,1.1,0xffc46b,x,r*.38+.02,-2+r*1.35);
+glow(.9,.3,.05,0x2fd46a,-7.4,1.8,-8.6);
+const topbar=block(13,.3,.3,0x0a0608,0,6.55,-8);block(13,.8,2,0x1a0c14,0,.2,-8);
+const valance=block(17,1.5,.5,0x6d0f22,0,7.3,-7.4);
+// cinematic lighting
+const cove=[];for(const x of [-8.3,8.3]){cove.push(glow(.06,.08,24,0x4f6bff,x,8.6,3),glow(.06,.06,24,0xff8a3d,x,.5,3))}
+const pts=[];for(let i=0;i<220;i++)pts.push((i*7.31%16)-8,10.4,(i*3.77%26)-9);
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xfff1d0,size:.09}));S.add(stars);
+for(const z of [0,9]){const p=new THREE.PointLight(0xff9a55,.45,14);p.position.set(0,8,z);S.add(p);cove.push({p})}
+const soft=paint(128,x=>{const q=x.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#ffffffff');q.addColorStop(1,'#ffffff00');x.fillStyle=q;x.fillRect(0,0,128,128)});
+function aura(color){return new THREE.SpriteMaterial({map:soft,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})}
+lamps.forEach(l=>{const a=new THREE.Sprite(aura(0xff9a3d));a.scale.set(1.6,2.6,1);l.add(a)});
+const halo=new THREE.Mesh(new THREE.PlaneGeometry(19,10),new THREE.MeshBasicMaterial({map:soft,color:0x5f8cff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.set(0,3.8,-8.3);S.add(halo);
+const sun=new THREE.DirectionalLight(0xffdcb8,.55);sun.position.set(3,9,6);S.add(sun);
+const sp=scr.geometry=new THREE.PlaneGeometry(12,5.2,24,1),sa=sp.attributes.position;for(let i=0;i<sa.count;i++)sa.setZ(i,sa.getX(i)**2*.018);
+const curtains=[-1,1].map(side=>{const c=new THREE.Group();for(let i=0;i<14;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.27,.3,6.4,8),new THREE.MeshLambertMaterial({color:i%2?0x8c1630:0x6d0f22}));f.position.x=(i-6.5)*.45;c.add(f)}c.position.set(side*3.15,3.5,-7.5);c.userData.side=side;S.add(c);return c});
+const geo=new THREE.ConeGeometry(6,18,4,1,true);geo.rotateY(Math.PI/4);geo.rotateX(Math.PI/2);
+const beam=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xbfd4ff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));beam.position.set(0,5.3,1);beam.rotation.x=-.17;S.add(beam);
+const screenLight=new THREE.PointLight(0x9fbfff,0,20);screenLight.position.set(0,3.5,-6);S.add(screenLight);
+let playing=false,dim=0,open=1;
+function fx(){stars.visible=C.position.y<10;dim+=((playing?1:0)-dim)*.03;open=Math.min(1,open+.006);
+ hemi.intensity=.95-.72*dim;lamps.forEach(l=>{l.material.color.copy(l.userData.base).multiplyScalar(1-.85*dim);l.children[0].material.opacity=.75*(1-.85*dim)});
+ beam.material.opacity=dim*(.045+Math.random()*.012);screenLight.intensity=.25+dim*(1.1+(performance.now()%7000<120?2:0));halo.material.opacity=.3+dim*.3;cove.forEach(o=>{if(o.p)o.p.intensity=.45*(1-dim);else o.material.color.copy(o.userData.base).multiplyScalar(1-.7*dim)});sun.intensity=.55*(1-.9*dim);
+ curtains.forEach(c=>{const k=1-.72*open;c.scale.x=k;c.position.x=c.userData.side*(3.15+open*(pick.Format==='Large screen'?5.1:4.1))})}
+// camera
+let yaw=0,pitch=.82,dist=20,mode='over',last=null,look=[0,0];
+const target=new THREE.Vector3(0,2,2);
+function place(){
+ if(mode==='seat'&&last){const p=last.position;C.position.set(p.x,p.y+1.35,p.z);C.lookAt(p.x*(1-.7)+look[0]*8,3.2+look[1]*5,-8)}
+ else if(mode==='top'){C.position.set(0,25,4);C.lookAt(0,0,3.5)}
+ else{C.position.set(Math.max(-8,Math.min(8,Math.sin(yaw)*Math.cos(pitch)*dist)),target.y+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);C.lookAt(target)}
+}
+function update(){
+ seats.forEach(s=>s.userData.mat.color.setHex(s.userData.sold?colors.sold:picked.has(s)?colors.sel:colors.free));
+ const l=[...picked],sum=l.reduce((a,s)=>a+s.userData.price,0);
+ info.textContent=l.length?l.length+' of '+want+' selected'+(l.length<want?', '+(want-l.length)+' more to select':'')+'. Seats '+l.map(s=>s.userData.id).join(', ')+'. Total ₹'+sum:'Drag to look around. Tap a seat to select it.';
+ book.disabled=!l.length;book.textContent=l.length?'Book for ₹'+sum:'Book seats';
+ document.getElementById('best').textContent='Best '+want+(want>1?' seats':' seat');document.getElementById('count').textContent='Seats: '+want;
+ if(!l.length&&mode==='seat')mode='over';
+ const v=document.getElementById('views');v.textContent='';
+ if(mode==='seat'){v.append('View from: ');l.sort((a,b)=>a.userData.id.localeCompare(b.userData.id)).forEach(s=>{const b=document.createElement('button');b.textContent=s.userData.id;b.setAttribute('aria-pressed',s===last);b.onclick=()=>{last=s;look=[0,0];update()};v.append(b)})}
+}
+// tap picks neighbours too, up to the chosen count
+function pickFrom(s){const u=s.userData;picked.add(s);last=s;if(single)return;
+ const d=n=>Math.abs(n.userData.r-u.r)*20+Math.abs(n.userData.c-u.c);
+ for(const n of seats.filter(n=>!n.userData.sold&&!picked.has(n)).sort((a,b)=>d(a)-d(b))){if(picked.size>=want)break;picked.add(n)}}
+const ray=new THREE.Raycaster();let start,prev,moved;
+box.onpointerdown=e=>{start=prev=[e.clientX,e.clientY];moved=false;box.setPointerCapture(e.pointerId)};
+box.onpointermove=e=>{if(!prev)return;const dx=e.clientX-prev[0],dy=e.clientY-prev[1];prev=[e.clientX,e.clientY];
+ if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>8)moved=true;
+ if(mode==='seat'){look[0]=Math.max(-1,Math.min(1,look[0]-dx/200));look[1]=Math.max(-1,Math.min(1,look[1]+dy/200))}
+ else if(mode==='over'){yaw=Math.max(-.45,Math.min(.45,yaw-dx/200));pitch=Math.max(.72,Math.min(1.15,pitch+dy/200))}};
+box.onpointercancel=()=>prev=null;
+box.onpointerup=e=>{prev=null;if(moved||mode==='seat')return;const b=R.domElement.getBoundingClientRect();
+ ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},C);
+ const hit=ray.intersectObjects(seats,true)[0];if(!hit)return;const s=hit.object.userData.seat;if(!s||s.userData.sold)return;
+ const extra=!picked.has(s)&&picked.size>=want;if(picked.has(s))picked.delete(s);else if(!extra)pickFrom(s);
+ if(!picked.has(last))last=[...picked].pop()||null;update();if(extra)askExtra(s)};
+function askExtra(s){info.textContent='You already selected '+picked.size+' seats. ';
+ if(want>=10){info.append('10 is the limit. Tap a selected seat to remove it first.');return}
+ info.append('Need one extra? ');
+ const yes=document.createElement('button'),no=document.createElement('button');yes.textContent='Add '+s.userData.id;no.textContent='No, keep '+want;
+ yes.onclick=()=>{want++;picked.add(s);last=s;update()};no.onclick=update;info.append(yes,' ',no)}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v==='seat'&&!last){info.textContent='Select a seat first.';return}mode=b.dataset.v;look=[0,0];update()});
+document.getElementById('best').onclick=()=>{let best,score=1e9;for(let r=0;r<12;r++)for(let c=0;c+want<=10;c++){const w=seats.slice(r*10+c,r*10+c+want);
+ if(w.some(s=>s.userData.sold))continue;const n=Math.abs(c+(want-1)/2-4.5)*1.2+Math.abs(r-4)+(c<5&&c+want>5?3:0);if(n<score){score=n;best=w}}
+ if(best){picked.clear();best.forEach(s=>picked.add(s));last=best[0];update()}else{picked.clear();const s=seats.filter(n=>!n.userData.sold).sort((a,b)=>Math.abs(a.userData.r-4)*3+Math.abs(a.userData.c-4.5)-Math.abs(b.userData.r-4)*3-Math.abs(b.userData.c-4.5))[0];if(s){const one=single;single=false;pickFrom(s);single=one;update()}}};
+function confirmBooking(){const l=[...picked].sort((a,b)=>a.userData.id.localeCompare(b.userData.id,undefined,{numeric:true})),total=l.reduce((a,s)=>a+s.userData.price,0),id='SH-'+Math.random().toString(36).slice(2,7).toUpperCase(),list=l.map(s=>s.userData.id).join(', ');l.forEach(s=>{s.userData.sold=true;booked.add(showKey()+s.userData.id)});picked.clear();last=null;mode='over';update();
+ info.textContent='Booked '+list+'. Ticket '+id;
+ document.getElementById('film').textContent=pick.Movie;
+ document.getElementById('details').textContent=[pick.Day+', '+pick.Time,pick.Language+', '+pick.Format,'Seats: '+list,'Total: ₹'+total,'Paid by '+method+' (demo)','Ticket ID: '+id].join('\n');
+ const q=document.getElementById('qr');q.textContent='';
+ if(window.QRCode)new QRCode(q,{text:[id,pick.Movie,pick.Day,pick.Time,list].join(' | '),width:180,height:180});else q.textContent='QR code did not load. Ticket ID: '+id;
+ document.getElementById('ticket').hidden=false}
+// demo checkout
+let method='UPI';
+const $=i=>document.getElementById(i),methods=[...$('methods').children];
+methods.forEach(b=>b.onclick=()=>{method=b.firstChild.textContent;methods.forEach(x=>x.setAttribute('aria-pressed',x===b))});
+book.onclick=()=>{const sum=[...picked].reduce((a,s)=>a+s.userData.price,0);$('amount').textContent='₹'+sum;$('paynow').textContent='Pay ₹'+sum+' (demo)';$('status').textContent='';$('pay').hidden=false};
+function run(ok){const all=[...$('pay').querySelectorAll('button')],st=$('status');all.forEach(b=>b.disabled=true);st.className='busy';st.textContent='Processing demo payment';
+ setTimeout(()=>{st.className='';all.forEach(b=>b.disabled=false);if(ok){$('pay').hidden=true;confirmBooking()}else st.textContent='Payment failed (test). Your seats are still selected. Try again.'},2200)}
+$('paynow').onclick=()=>run(true);$('fail').onclick=()=>run(false);$('back').onclick=()=>$('pay').hidden=true;
+document.getElementById('done').onclick=()=>document.getElementById('ticket').hidden=true;
+function size(){const w=box.clientWidth,h=box.clientHeight;R.setSize(w,h,false);R.domElement.style.width='100%';R.domElement.style.height=h+'px';C.aspect=w/h;C.fov=w<h?75:58;C.updateProjectionMatrix();dist=w<h?20:17}
+new ResizeObserver(size).observe(box);size();
+function showKey(){return Object.values(pick).join('|')}
+for(const k in opts){const h=document.createElement('h2');h.textContent=k;const row=document.createElement('div');row.className='row';row.dataset.k=k;
+ opts[k].forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',!i);const sub={'2D':'Standard screen','3D':'Depth effect, +₹40','Large screen':'Wall to wall, +₹100'}[v];if(sub)b.dataset.sub=sub;
+  b.onclick=()=>{pick[k]=v;[...row.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};row.appendChild(b)});
+ document.getElementById('opts').append(h,row)}
+const step1=document.getElementById('step1');
+const file=document.createElement('input'),add=document.createElement('button'),movies=document.querySelector('[data-k=Movie]');file.type='file';file.accept='video/*';file.hidden=true;add.style.cssText='width:100%;margin-top:10px';add.textContent='＋ Play my own video on the 3D screen';movies.after(add,file);add.onclick=()=>file.click();
+const yt={Doomsday:'Wb8Tq_HD4E8',Athimanoharam:'EDn8Xlyp-0A',Mela:'SofajTYAML8'},watch=document.createElement('button');watch.style.cssText='width:100%;margin-top:10px';watch.textContent='▶ Watch trailer (muted)';movies.after(watch);
+const box2=document.getElementById('yt'),frame=document.getElementById('frame');
+watch.onclick=()=>{const id=yt[pick.Movie];frame.innerHTML='<iframe allow="autoplay; encrypted-media; fullscreen" title="Trailer" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&mute=1&playsinline=1"></iframe>';document.getElementById('link').href='https://youtu.be/'+id;box2.hidden=false};
+document.getElementById('shut').onclick=()=>{frame.textContent='';box2.hidden=true};
+file.onchange=()=>{const f=file.files[0];if(!f)return;const name=pick.Movie,card=[...movies.children].find(b=>b.textContent===name),v=document.createElement('video');v.muted=v.loop=v.playsInline=true;
+ v.onloadeddata=()=>{v.currentTime=Math.min(3,v.duration/3)};
+ v.onseeked=()=>{v.onseeked=null;const c=document.createElement('canvas');c.width=240;c.height=340;const k=Math.max(240/v.videoWidth,340/v.videoHeight);c.getContext('2d').drawImage(v,(240-v.videoWidth*k)/2,(340-v.videoHeight*k)/2,v.videoWidth*k,v.videoHeight*k);card.style.background='linear-gradient(#0000 40%,#000c),url('+c.toDataURL('image/jpeg',.7)+') center/cover';card.dataset.sub='Trailer added';v.play().catch(()=>{})};
+ v.onerror=()=>{add.textContent='That video could not play. Try another file.'};
+ vids[name]=v;v.src=URL.createObjectURL(f);file.value=''};
+document.getElementById('change').onclick=()=>step1.hidden=false;
+document.getElementById('go').onclick=()=>{const key=showKey(),n=[...key].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7),extra={'2D':0,'3D':40,'Large screen':100}[pick.Format];
+ seats.forEach(s=>{const u=s.userData;u.sold=(u.r*7+u.c*3+n)%11<2||booked.has(key+u.id);u.price=(u.r>7?220:160)+extra});
+ picked.clear();last=null;mode='over';update();
+ document.getElementById('show').textContent=pick.Movie+', '+pick.Day+' '+pick.Time+', '+pick.Language+', '+pick.Format;Object.values(vids).forEach(v=>v.pause());if(vids[pick.Movie])vids[pick.Movie].play().catch(()=>{});setScreen();step1.hidden=true;size();openQty()};
+function setScreen(){const big=pick.Format==='Large screen',[w,h,y]=big?[1.2,1.4,4.45]:pick.Format==='3D'?[1.04,1.05,3.9]:[.9,.92,3.7];
+ scr.scale.set(w,h,1);scr.position.y=y;halo.scale.set(w,h,1);topbar.position.y=y+2.6*h+.15;valance.position.y=topbar.position.y+.8;topbar.scale.x=w;curtains.forEach(c=>c.scale.y=big?1.3:1)}
+const qty=document.getElementById('qty'),nums=document.getElementById('nums');
+for(let i=1;i<=10;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>{want=i;openQty()};nums.append(b)}
+function openQty(){[...nums.children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===want));
+ document.getElementById('classes').innerHTML=[['Balcony',8,11],['First class',0,7]].map(([name,a,z])=>{const all=seats.filter(s=>s.userData.r>=a&&s.userData.r<=z),f=all.filter(s=>!s.userData.sold).length/all.length;
+  return '<div>'+name+'<br><b>₹'+all[0].userData.price+'</b><br>'+(f===0?'Sold out':f<.25?'Almost full':f<.6?'Filling fast':'Available')+'</div>'}).join('');qty.hidden=false}
+document.getElementById('ok').onclick=()=>{qty.hidden=true;[...picked].slice(want).forEach(s=>picked.delete(s));if(!picked.has(last))last=[...picked].pop()||null;update()};
+document.getElementById('count').onclick=openQty;
+document.getElementById('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'Lights on':'Start show';if(playing){open=0;if(last){mode='seat';look=[0,0];update()}}};
+document.getElementById('single').onclick=e=>{single=!single;e.target.setAttribute('aria-pressed',single);info.textContent=single?'One by one is on. Tap any seat, up to '+want+'.':'One by one is off. A tap picks '+want+' together.'};
+(function loop(t){film(t||0);fx();place();R.render(S,C);requestAnimationFrame(loop)})();
+</script></body></html>
