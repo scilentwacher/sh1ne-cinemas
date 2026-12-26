@@ -46,7 +46,8 @@ button{transition:transform .1s}
 button:active:not(:disabled){transform:scale(.97)}
 #badge{position:absolute;left:8px;top:8px;z-index:2;background:#000a;color:#fff;border:1px solid var(--gold);border-radius:6px;padding:4px 8px;font-size:11px;pointer-events:none}
 #step1 [data-k=Movie] button{grid-template-columns:96px 1fr!important}
-#step1 .clip{aspect-ratio:2/3!important;box-shadow:0 6px 16px #000a}
+#step1 .clip{aspect-ratio:3/4!important;box-shadow:0 6px 16px #000a;background-position:center 20%;background-size:cover}
+#play[hidden]{display:none}
 button.main{color:var(--on,#24121f)!important}
 #step1 [aria-pressed=true]{background:#ffffff14}
 #step1.sparks::before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#ffd35a 1.5px,#0000 3px) 0 0/97px 131px,radial-gradient(circle,#ff6a2b 1px,#0000 3px) 40px 60px/71px 113px;opacity:.55;animation:rise 9s linear infinite}
@@ -136,16 +137,16 @@ const C=new THREE.PerspectiveCamera(60,1,.1,100);
 const hemi=new THREE.HemisphereLight(0xffe9d0,0x301028,.95);S.add(hemi);
 function block(w,h,d,color,x,y,z,p){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);(p||S).add(m);return m}
 // screen
-const cv=document.createElement('canvas');cv.width=512;cv.height=220;const g=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);
+const cv=document.createElement('canvas');cv.width=1024;cv.height=440;const g=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);
 const scr=new THREE.Mesh(new THREE.PlaneGeometry(12,5.2),new THREE.MeshBasicMaterial({map:tex}));scr.position.set(0,3.8,-8);S.add(scr);
-function film(t){const left=3-(performance.now()-t0)/1000;if(playing&&pick.Format==='SH1NE MAX'&&left>0){g.fillStyle='#000';g.fillRect(0,0,512,220);g.fillStyle='#fff';g.textAlign='center';g.font='800 90px sans-serif';g.fillText(Math.ceil(left),256,125);g.font='800 24px sans-serif';g.fillText('SH1NE MAX',256,180);tex.needsUpdate=true;return}const v=vids[pick.Movie];if(playing&&v&&v.readyState>1){g.fillStyle='#000';g.fillRect(0,0,512,220);const W=12*scr.scale.x,H=5.2*scr.scale.y,k=(pick.Format==='SH1NE MAX'?Math.max:Math.min)(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k/W*512,h=v.videoHeight*k/H*220;g.drawImage(v,(512-w)/2,(220-h)/2,w,h);tex.needsUpdate=true;return}const s=g.createLinearGradient(0,0,0,220);s.addColorStop(0,'#23486b');s.addColorStop(1,'#e58a55');g.fillStyle=s;g.fillRect(0,0,512,220);g.fillStyle='#fdeecb';g.beginPath();g.arc(410,55,22,0,7);g.fill();
+function film(t){const CW=cv.width,CH=cv.height,left=3-(performance.now()-t0)/1000;if(playing&&pick.Format==='SH1NE MAX'&&left>0){g.fillStyle='#000';g.fillRect(0,0,CW,CH);g.fillStyle='#fff';g.textAlign='center';g.font='800 180px sans-serif';g.fillText(Math.ceil(left),CW/2,250);g.font='800 48px sans-serif';g.fillText('SH1NE MAX',CW/2,360);tex.needsUpdate=true;return}const v=vids[pick.Movie];if(playing&&v&&v.readyState>1){g.fillStyle='#000';g.fillRect(0,0,CW,CH);const W=12*scr.scale.x,H=5.2*scr.scale.y,k=(pick.Format==='SH1NE MAX'?Math.max:Math.min)(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k/W*CW,h=v.videoHeight*k/H*CH;g.drawImage(v,(CW-w)/2,(CH-h)/2,w,h);tex.needsUpdate=true;return}const pm=posters[pick.Movie];if(!playing&&pm&&pm.complete&&pm.naturalWidth){g.fillStyle='#050307';g.fillRect(0,0,CW,CH);const bgk=Math.max(CW/pm.naturalWidth,CH/pm.naturalHeight),bw=pm.naturalWidth*bgk,bh=pm.naturalHeight*bgk;g.save();g.globalAlpha=.28;g.filter='blur(18px)';g.drawImage(pm,(CW-bw)/2,(CH-bh)/2,bw,bh);g.restore();const W=12*scr.scale.x,H=5.2*scr.scale.y,k=Math.min(W/pm.naturalWidth,H/pm.naturalHeight),w=pm.naturalWidth*k/W*CW,h=pm.naturalHeight*k/H*CH;g.drawImage(pm,(CW-w)/2,(CH-h)/2,w,h);g.fillStyle='#00000055';g.fillRect(0,CH-56,CW,56);g.fillStyle='#fff';g.textAlign='center';g.font='800 26px sans-serif';g.fillText('Tap Start show to begin',CW/2,CH-20);tex.needsUpdate=true;return}g.save();g.scale(2,2);const s=g.createLinearGradient(0,0,0,220);s.addColorStop(0,'#23486b');s.addColorStop(1,'#e58a55');g.fillStyle=s;g.fillRect(0,0,512,220);g.fillStyle='#fdeecb';g.beginPath();g.arc(410,55,22,0,7);g.fill();
 [['#1d3b46',120,.012],['#10232b',165,.02]].forEach(([col,base,speed])=>{g.fillStyle=col;g.beginPath();g.moveTo(0,220);for(let x=0;x<=512;x+=16)g.lineTo(x,base+Math.sin((x+t*speed)/55)*18+Math.sin((x+t*speed)/23)*7);g.lineTo(512,220);g.fill()});
 if(t%7000<120){g.fillStyle='#ffffff66';g.fillRect(0,0,512,220)}
 g.fillStyle='#050a10';g.beginPath();g.arc(120,150,9,0,7);g.fill();g.fillRect(112,158,16,40);g.beginPath();g.arc(120,142,30,3.14,0);g.fill();g.fillRect(119,142,2,30);
 g.strokeStyle='#ffffff77';for(let i=0;i<70;i++){const x=(i*83)%540,y=(i*47+t/4)%240-20;g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y+14);g.stroke()}
-g.fillStyle='#fff';g.font='800 40px sans-serif';g.textAlign='center';if(pick.Format==='3D'){g.fillStyle='#ff2d55';g.fillText(pick.Movie.toUpperCase(),251,90,480);g.fillStyle='#19e6ff';g.fillText(pick.Movie.toUpperCase(),261,90,480);g.fillStyle='#fff'}g.fillText(pick.Movie.toUpperCase(),256,90,480);g.fillStyle='#000';g.fillRect(0,0,512,14);g.fillRect(0,206,512,14);tex.needsUpdate=true}
+g.fillStyle='#fff';g.font='800 40px sans-serif';g.textAlign='center';if(pick.Format==='3D'){g.fillStyle='#ff2d55';g.fillText(pick.Movie.toUpperCase(),251,90,480);g.fillStyle='#19e6ff';g.fillText(pick.Movie.toUpperCase(),261,90,480);g.fillStyle='#fff'}g.fillText(pick.Movie.toUpperCase(),256,90,480);g.fillStyle='#000';g.fillRect(0,0,512,14);g.fillRect(0,206,512,14);g.restore();tex.needsUpdate=true}
 // show options
-const vids={},opts={Movie:['Doomsday','Athimanoharam','Mela'],Day:Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')}),Time:['10:15 am','2:00 pm','7:30 pm','10:45 pm'],Language:['Malayalam','Tamil','Hindi','English'],Format:['2D','3D','Large screen','SH1NE MAX']},pick={},booked=new Set();
+const vids={},posters={},media={Doomsday:{poster:'media/doomsday.jpg',video:'media/doomsday.mp4'},Athimanoharam:{poster:'media/athimanoharam.jpg',video:'media/athimanoharam.mp4'},Mela:{poster:'media/mela.jpg',video:'media/mela.mp4'}},opts={Movie:['Doomsday','Athimanoharam','Mela'],Day:Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')}),Time:['10:15 am','2:00 pm','7:30 pm','10:45 pm'],Language:['Malayalam','Tamil','Hindi','English'],Format:['2D','3D','Large screen','SH1NE MAX']},pick={},booked=new Set();
 for(const k in opts)pick[k]=opts[k][0];
 // seats
 const seats=[],picked=new Set(),rows='ABCDEFGHJKLM';
@@ -215,7 +216,7 @@ function update(){
  document.getElementById('best').textContent='Best '+want+(want>1?' seats':' seat');document.getElementById('count').textContent='Seats: '+want;
  if(!l.length&&mode==='seat')mode='over';
  const v=document.getElementById('views');v.textContent='';
- if(mode==='seat'){v.append('View from: ');l.sort((a,b)=>a.userData.id.localeCompare(b.userData.id)).forEach(s=>{const b=document.createElement('button');b.textContent=s.userData.id;b.setAttribute('aria-pressed',s===last);b.onclick=()=>{last=s;look=[0,0];update()};v.append(b)})}
+ if(mode==='seat'){v.append('View from: ');l.sort((a,b)=>a.userData.id.localeCompare(b.userData.id,undefined,{numeric:true})).forEach(s=>{const b=document.createElement('button');b.textContent=s.userData.id;b.setAttribute('aria-pressed',s===last);b.onclick=()=>{last=s;look=[0,0];update()};v.append(b)})}
 }
 // tap picks neighbours too, up to the chosen count
 function pickFrom(s){const u=s.userData;picked.add(s);last=s;if(single)return;
@@ -272,13 +273,14 @@ const file=document.createElement('input'),add=document.createElement('button'),
 const names=opts.Movie,clips=names.map((n,i)=>{const d=document.createElement('div');d.className='clip';movies.children[i].prepend(d);return d});
 function cards(){}
 movies.after(add,file);add.id='own';
-store('readonly',s=>names.forEach(n=>{const r=s.get(n);r.onsuccess=()=>{if(r.result)load(n,r.result)};const p=s.get(n+'|img');p.onsuccess=()=>{if(p.result)thumb(n,URL.createObjectURL(p.result),true)}}));
+names.forEach(n=>{const m=media[n];if(!m)return;const im=new Image();im.src=m.poster;posters[n]=im;thumb(n,m.poster,false);const v=document.createElement('video');v.src=m.video;v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='metadata';v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('loop','');vids[n]=v});
+store('readonly',s=>names.forEach(n=>{const r=s.get(n);r.onsuccess=()=>{if(r.result)load(n,r.result)};const p=s.get(n+'|img');p.onsuccess=()=>{if(p.result){const u=URL.createObjectURL(p.result),im=new Image();im.src=u;posters[n]=im;thumb(n,u,true)}}}));
 const tv=document.createElement('div');tv.id='tv';tv.hidden=true;box.appendChild(tv);
 function screenOn(){cards(false);tv.hidden=true}
 function onScreen(){if(!tv.firstChild)return;tv.hidden=mode==='top';scr.updateMatrixWorld();
  const p=[[-6,2.6],[6,2.6],[-6,-2.6],[6,-2.6]].map(([x,y])=>{const v=scr.localToWorld(new THREE.Vector3(x,y,.65)).project(C);return[(v.x+1)/2*box.clientWidth,(1-v.y)/2*box.clientHeight]});
  const l=Math.max(p[0][0],p[2][0]),t=Math.max(p[0][1],p[1][1]);tv.style.cssText='left:'+l+'px;top:'+t+'px;width:'+(Math.min(p[1][0],p[3][0])-l)+'px;height:'+(Math.min(p[2][1],p[3][1])-t)+'px'}
-document.getElementById('change').onclick=()=>{Object.values(vids).forEach(v=>v.pause());playing=false;tv.textContent='';tv.hidden=true;step1.hidden=false;cards(true)};
+document.getElementById('change').onclick=()=>{Object.values(vids).forEach(v=>{v.pause();v.currentTime=0});playing=false;document.getElementById('play').hidden=false;tv.textContent='';tv.hidden=true;step1.hidden=false;cards(true)};
 cards(true);
 // guided booking steps
 const panels=[1,2,3].map(()=>document.createElement('section')),boxO=document.getElementById('opts'),go=document.getElementById('go');
@@ -328,13 +330,13 @@ function load(name,f){const card=[...movies.children].find(b=>b.textContent===na
  vids[name]=v;v.src=URL.createObjectURL(f);cards(!step1.hidden)}
 // the saved video stays in this browser only; nothing is uploaded
 function store(mode,fn){try{const q=indexedDB.open('sh1ne',1);q.onupgradeneeded=()=>q.result.createObjectStore('v');q.onsuccess=()=>fn(q.result.transaction('v',mode).objectStore('v'))}catch(e){}}
-file.onchange=()=>{const f=file.files[0];if(!f)return;const name=pick.Movie,img=f.type.startsWith('image/');if(img){thumb(name,URL.createObjectURL(f),true);add.textContent='Poster saved for '+name}else load(name,f);store('readwrite',s=>s.put(f,img?name+'|img':name));file.value=''};
+file.onchange=()=>{const f=file.files[0];if(!f)return;const name=pick.Movie,img=f.type.startsWith('image/');if(img){const u=URL.createObjectURL(f),im=new Image();im.src=u;posters[name]=im;thumb(name,u,true);add.textContent='Poster saved for '+name}else load(name,f);store('readwrite',s=>s.put(f,img?name+'|img':name));file.value=''};
 function thumb(name,url,own){const d=clips[names.indexOf(name)];if(!own&&d.dataset.own)return;if(own)d.dataset.own=1;d.style.background='url("'+url+'") center 25%/cover'}
 
 document.getElementById('go').onclick=()=>{const key=showKey(),n=[...key].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7),extra={'2D':0,'3D':40,'Large screen':100,'SH1NE MAX':150}[pick.Format];
  seats.forEach(s=>{const u=s.userData;u.sold=(u.r*7+u.c*3+n)%11<2||booked.has(key+u.id);u.price=(u.r>7?220:160)+extra});
  picked.clear();last=null;mode='over';update();
- document.getElementById('show').textContent=pick.Movie+', '+pick.Day+' '+pick.Time+', '+pick.Language+', '+pick.Format;Object.values(vids).forEach(v=>v.pause());playing=false;document.getElementById('play').textContent='Start show';setScreen();screenOn();step1.hidden=true;size();openQty()};
+ document.getElementById('show').textContent=pick.Movie+', '+pick.Day+' '+pick.Time+', '+pick.Language+', '+pick.Format;Object.values(vids).forEach(v=>{v.pause();v.currentTime=0});const av=vids[pick.Movie];if(av){av.muted=true;av.loop=true;av.preload='auto';if(av.readyState===0)av.load()}playing=false;const pb=document.getElementById('play');pb.hidden=false;pb.textContent='Start show';setScreen();screenOn();step1.hidden=true;size();openQty()};
 // each format looks different
 const badge=document.createElement('div');badge.id='badge';box.appendChild(badge);
 const pops=Array.from({length:44},(_,i)=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:i%2?0x19e6ff:0xff2d75,transparent:true,opacity:.85}));m.userData={x:(i*2.7%11)-5.5,y:1.8+(i*1.3%4.5),p:i*.137%1};m.visible=false;S.add(m);return m});
@@ -360,7 +362,7 @@ function openQty(){[...nums.children].forEach((b,i)=>b.setAttribute('aria-presse
   return '<div>'+name+'<br><b>₹'+all[0].userData.price+'</b><br>'+(f===0?'Sold out':f<.25?'Almost full':f<.6?'Filling fast':'Available')+'</div>'}).join('');qty.hidden=false}
 document.getElementById('ok').onclick=()=>{qty.hidden=true;[...picked].slice(want).forEach(s=>picked.delete(s));if(!picked.has(last))last=[...picked].pop()||null;update()};
 document.getElementById('count').onclick=openQty;
-document.getElementById('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'Lights on':'Start show';const v=vids[pick.Movie];if(playing)t0=performance.now();if(v){if(playing){v.currentTime=0;if(pick.Format==='SH1NE MAX'){v.pause();const run=t0;setTimeout(()=>{if(playing&&t0===run)v.play().catch(()=>{})},3000)}else v.play().catch(()=>{})}else v.pause()}if(playing){open=0;if(last){mode='seat';look=[0,0];update()}}};
+document.getElementById('play').onclick=e=>{if(playing)return;playing=true;e.target.hidden=true;t0=performance.now();open=0;const v=vids[pick.Movie];if(v){v.muted=true;v.defaultMuted=true;v.loop=true;v.currentTime=0;if(pick.Format==='SH1NE MAX'){v.pause();const run=t0;setTimeout(()=>{if(playing&&t0===run)v.play().catch(()=>{})},3000)}else v.play().catch(()=>{})}if(last){mode='seat';look=[0,0];update()}};
 document.getElementById('single').onclick=e=>{single=!single;e.target.setAttribute('aria-pressed',single);info.textContent=single?'One by one is on. Tap any seat, up to '+want+'.':'One by one is off. A tap picks '+want+' together.'};
 (function loop(t){film(t||0);fx();place();R.render(S,C);onScreen();requestAnimationFrame(loop)})();
 </script></body></html>
