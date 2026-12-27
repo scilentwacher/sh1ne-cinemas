@@ -109,11 +109,18 @@ footer .row button{flex:1 0 auto;white-space:nowrap;padding:7px 8px;font-size:13
 .key{margin-top:0!important}
 .key{justify-content:center;font-size:13px}
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;border:1px solid #9c1f32;background:#9c1f32}
-.clip:empty{background:linear-gradient(160deg,#2b6485,#e58a55)}
-#step1 button:nth-child(2) .clip:empty{background:radial-gradient(circle at 65% 40%,#cfd8ff 0 8%,#3b2a86 9%,#08061c 70%)}
-#step1 button:nth-child(3) .clip:empty{background:linear-gradient(200deg,#e0a63a,#7a2d18)}
+.credit{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:12px;font-size:12px;text-decoration:none;color:inherit;border-top:1px solid #d9a44155}
+.credit span{display:flex;gap:6px;align-items:baseline}
+.credit small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}
+.credit b,.credit em{font-style:normal;color:#f6dc97}
+.credit:focus-visible,button:focus-visible{outline:2px solid #fbe7a8;outline-offset:2px}
+#step1 h1{background:linear-gradient(180deg,#fff,#cfc4c9);-webkit-background-clip:text;background-clip:text;color:transparent}
+#step1 [data-k=Movie] button{box-shadow:0 8px 24px #0005}
+#step1 [data-k=Movie] button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold),0 8px 24px #0005}
+#bar .main,#book,#paynow{box-shadow:0 8px 24px #0006;letter-spacing:.02em}
+.clip{background:var(--art,#111) center/cover}
 </style></head><body>
-<div id="step1"><h1>SH1NE Cinemas</h1>Pick your show, then your seat. Demo only, no real payment.<div id="opts"></div><button class="main" id="go">Choose seats</button></div>
+<div id="step1"><h1>SH1NE Cinemas</h1><a class="credit" href="https://www.instagram.com/iam.sh1ne" target="_blank" rel="noopener" aria-label="Built by Shine R Mathew, open Instagram @iam.sh1ne"><span><small>Designed and built by</small><b>Shine R Mathew</b></span><em>@iam.sh1ne ↗</em></a>Pick your show, then your seat. Demo only, no real payment.<div id="opts"></div><button class="main" id="go">Choose seats</button></div>
 <div id="qty" hidden><b>How many seats?</b><div id="nums"></div><div id="classes"></div><button class="main" id="ok">Select seats</button></div>
 <div id="ticket" hidden><h1 id="film"></h1><div id="qr"></div><div id="details"></div>Demo ticket. Take a screenshot to keep it.<button class="main" id="done">Done</button></div>
 <div id="pay" hidden><h1>SH1NE Pay</h1><div class="note">Demo checkout. No money moves and no real payment details are needed.</div>Amount to pay<div id="amount"></div><div id="methods"><button aria-pressed="true">UPI<br>demo@upi (sample)</button><button aria-pressed="false">Card<br>Sample card, no number needed</button><button aria-pressed="false">Netbanking<br>Demo Bank</button></div><div id="status" aria-live="polite"></div><button class="main" id="paynow"></button><button id="fail">Test a failed payment</button><button id="back">Back to seats</button></div>
@@ -331,7 +338,7 @@ function load(name,f){const card=[...movies.children].find(b=>b.textContent===na
 // the saved video stays in this browser only; nothing is uploaded
 function store(mode,fn){try{const q=indexedDB.open('sh1ne',1);q.onupgradeneeded=()=>q.result.createObjectStore('v');q.onsuccess=()=>fn(q.result.transaction('v',mode).objectStore('v'))}catch(e){}}
 file.onchange=()=>{const f=file.files[0];if(!f)return;const name=pick.Movie,img=f.type.startsWith('image/');if(img){const u=URL.createObjectURL(f),im=new Image();im.src=u;posters[name]=im;thumb(name,u,true);add.textContent='Poster saved for '+name}else load(name,f);store('readwrite',s=>s.put(f,img?name+'|img':name));file.value=''};
-function thumb(name,url,own){const d=clips[names.indexOf(name)];if(!own&&d.dataset.own)return;if(own)d.dataset.own=1;d.style.background='url("'+url+'") center 25%/cover'}
+function thumb(name,url,own){const d=clips[names.indexOf(name)];if(!own&&d.dataset.own)return;if(own)d.dataset.own=1;d.style.background='url("'+url+'") center 25%/cover, var(--art) center/cover'}
 
 document.getElementById('go').onclick=()=>{const key=showKey(),n=[...key].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7),extra={'2D':0,'3D':40,'Large screen':100,'SH1NE MAX':150}[pick.Format];
  seats.forEach(s=>{const u=s.userData;u.sold=(u.r*7+u.c*3+n)%11<2||booked.has(key+u.id);u.price=(u.r>7?220:160)+extra});
@@ -365,4 +372,11 @@ document.getElementById('count').onclick=openQty;
 document.getElementById('play').onclick=e=>{if(playing)return;playing=true;e.target.hidden=true;t0=performance.now();open=0;const v=vids[pick.Movie];if(v){v.muted=true;v.defaultMuted=true;v.loop=true;v.currentTime=0;if(pick.Format==='SH1NE MAX'){v.pause();const run=t0;setTimeout(()=>{if(playing&&t0===run)v.play().catch(()=>{})},3000)}else v.play().catch(()=>{})}if(last){mode='seat';look=[0,0];update()}};
 document.getElementById('single').onclick=e=>{single=!single;e.target.setAttribute('aria-pressed',single);info.textContent=single?'One by one is on. Tap any seat, up to '+want+'.':'One by one is off. A tap picks '+want+' together.'};
 (function loop(t){film(t||0);fx();place();R.render(S,C);onScreen();requestAnimationFrame(loop)})();
+// original title posters, also shown if an image cannot load
+[['Doomsday','#39d353','#06110a','<circle cx="150" cy="120" r="74" fill="none" stroke="C" stroke-width="3"/><path d="M150 46L118 210h64z" fill="C" opacity=".35"/>'],
+ ['Athimanoharam','#e0344a','#120b09','<circle cx="150" cy="128" r="60" fill="C"/><path d="M0 230Q80 150 150 205T300 190V400H0z" fill="#4a2418"/>'],
+ ['Mela','#ffb521','#1c0a03','<g stroke="C" stroke-width="5">'+Array.from({length:12},(_,i)=>'<path d="M150 128v-86" transform="rotate('+i*30+' 150 128)"/>').join('')+'</g><circle cx="150" cy="128" r="30" fill="#ff6a2b"/>']
+].forEach(([name,c,bg,art])=>{const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="'+bg+'"/>'+art.replaceAll('"C"','"'+c+'"')+'<text x="150" y="330" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="'+(name.length>9?30:40)+'" fill="#fff">'+name.toUpperCase()+'</text><rect x="120" y="352" width="60" height="4" fill="'+c+'"/></svg>';
+ clips[names.indexOf(name)].style.setProperty('--art','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')});
+document.getElementById('step1').append(document.querySelector('.credit'));
 </script></body></html>
